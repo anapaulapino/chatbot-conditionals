@@ -400,8 +400,8 @@
 </div>
 
 <script>
-const API_KEY = 'AIzaSyA9dQ8Z33WJQFiM7hvRAaNdFfJcsBMZQ_0';
-const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${API_KEY}`;
+const API_KEY = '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';
+const API_URL = 'https://openrouter.ai/api/v1/chat/completions';
 
 const SCENARIOS = {
   1: {
@@ -518,20 +518,31 @@ YOUR RESPONSE MUST:
 Keep the total response under 90 words. Use simple, clear vocabulary. Be warm, brief, and motivating. Do NOT use markdown formatting like **bold** or bullet points in your response.`;
 
   try {
+    const messages = [
+      { role: 'system', content: systemInstruction },
+      ...history.map(m => ({ role: m.role === 'model' ? 'assistant' : 'user', content: m.parts[0].text }))
+    ];
+
     const body = {
-      system_instruction: { parts: [{ text: systemInstruction }] },
-      contents: history,
-      generationConfig: { maxOutputTokens: 300, temperature: 0.7 }
+      model: 'meta-llama/llama-3.3-8b-instruct:free',
+      messages,
+      max_tokens: 300,
+      temperature: 0.7
     };
 
     const res = await fetch(API_URL, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${API_KEY}`,
+        'HTTP-Referer': 'https://anapaulapino.github.io',
+        'X-Title': 'AI English Tutor'
+      },
       body: JSON.stringify(body)
     });
 
     const data = await res.json();
-    let reply = data.candidates?.[0]?.content?.parts?.[0]?.text || 'Sorry, I could not respond. Please try again.';
+    let reply = data.choices?.[0]?.message?.content || 'Sorry, I could not respond. Please try again.';
 
     const tags = [];
     if (reply.includes('[TYPE1]')) { c1count++; tags.push({ cls: 'tag-1', label: 'Type 1 conditional detected!' }); reply = reply.replace('[TYPE1]', '').trim(); }
